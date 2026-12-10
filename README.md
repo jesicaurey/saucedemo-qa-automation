@@ -1,66 +1,66 @@
 # SauceDemo QA Automation
 
-Proyecto de automatización de pruebas web desarrollado con Python, Selenium WebDriver y pytest.
+Suite de pruebas automatizadas de interfaz para [SauceDemo](https://www.saucedemo.com/), desarrollada con Python, pytest y Selenium WebDriver. La suite organiza las interacciones con la aplicación mediante Page Object Model (POM), utiliza datos externos y genera reportes y capturas de pantalla.
 
-Las pruebas verifican el inicio de sesión, la página de inventario y el flujo básico del carrito de compras en [SauceDemo](https://www.saucedemo.com/).
+**Autora:** Jesica Urey
 
-## Tecnologías
+## Requisitos
 
-- Python
-- Selenium WebDriver
-- pytest
-- pytest-html para generar el reporte HTML
-- Google Chrome como navegador de prueba
+- Python 3.12 o posterior.
+- Google Chrome.
+- Acceso a internet para abrir SauceDemo y permitir que Selenium Manager obtenga el controlador del navegador.
 
-## Requisitos previos
-
-- Python instalado y disponible mediante el comando `py`.
-- Google Chrome instalado.
-- Acceso a internet.
-
-Selenium Manager administra el controlador de Chrome automáticamente en versiones actuales de Selenium.
-
-## Instalación de dependencias
-
-Desde la carpeta del proyecto, instala las dependencias declaradas en `requirements.txt`:
+## Instalación
 
 ```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
 py -m pip install -r requirements.txt
 ```
 
-## Ejecución de las pruebas
+## Ejecución
 
-Ejecuta todas las pruebas:
+Ejecutar toda la suite:
 
 ```powershell
 py -m pytest
 ```
 
-La configuración de `pytest.ini` activa el modo detallado y genera automáticamente un reporte HTML en `reports/report.html`.
-
-Para ejecutar solo un archivo:
+Ejecutar un grupo o caso específico:
 
 ```powershell
-py -m pytest test_login.py
-py -m pytest test_inventory.py
+py -m pytest -m ui
+py -m pytest tests/test_checkout.py
 ```
 
-## Pruebas incluidas
+El reporte HTML se genera en `reports/latest-report.html`. Si falla una prueba UI, la suite guarda una captura en `reports/screens/` y la adjunta al reporte. Los eventos se registran en `logs/automation.log`.
 
-- Inicio de sesión exitoso y verificación de la página de inventario.
-- Inicio de sesión fallido con distintas credenciales inválidas.
-- Presencia y visibilidad de productos y elementos importantes del inventario.
-- Agregado de Sauce Labs Backpack al carrito y verificación del contador y el producto.
-
-## Estructura del proyecto
+## Estructura
 
 ```text
-saucedemo-qa-automation/
+.
+├── .github/workflows/ci.yml
+├── data/
+│   ├── login.csv
+│   └── products.json
+├── pages/                 # Page Objects de login, inventario, carrito y checkout
+├── tests/                 # Casos de prueba UI
+├── utils/                 # Driver, lectura de datos y logging
+├── reports/               # Reporte HTML y capturas generadas
 ├── conftest.py
 ├── pytest.ini
-├── requirements.txt
-├── test_inventory.py
-├── test_login.py
-└── reports/
-    └── report.html
+└── requirements.txt
 ```
+
+## Cobertura
+
+- Inicio de sesión válido, credenciales incorrectas y usuario bloqueado.
+- Productos y precios del inventario.
+- Agregar y quitar productos del carrito y volver al inventario.
+- Validación de campos y compra completa en checkout, incluyendo subtotal, impuestos y total.
+
+Las pruebas actuales son de UI. No se agregaron pruebas contra APIs de terceros: el proyecto bajo prueba no expone una API pública estable como parte de estos flujos.
+
+## Integración continua
+
+GitHub Actions ejecuta las pruebas en cada `push` y `pull_request`. En CI, Chrome corre en modo headless y el reporte, los logs y las capturas se publican como artifacts, incluso si alguna prueba falla.

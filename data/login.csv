@@ -1,0 +1,5 @@
+username,password,expected_message
+standard_user,secret_sauce,
+standard_user,password_incorrecta,Username and password do not match
+usuario_incorrecto,secret_sauce,Username and password do not match
+locked_out_user,secret_sauce,"Sorry, this user has been locked out"

@@ -1,31 +1,54 @@
+import base64
+from datetime import datetime
+from pathlib import Path
+
 import pytest
-from selenium import webdriver
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
+import pytest_html
+
+from pages.inventory_page import InventoryPage
+from pages.login_page import LoginPage
+from utils.driver import create_driver
+
+
+REPORTS_DIR = Path(__file__).parent / "reports"
+SCREENSHOTS_DIR = REPORTS_DIR / "screens"
+SCREENSHOTS_DIR.mkdir(parents=True, exist_ok=True)
 
 
 @pytest.fixture
 def driver():
-    # Abrir el navegador para la prueba
-    navegador = webdriver.Chrome()
-    yield navegador
-
-    # Cerrar el navegador al terminar la prueba
-    navegador.quit()
+    browser = create_driver()
+    try:
+        yield browser
+    finally:
+        browser.quit()
 
 
 @pytest.fixture
 def logged_in_driver(driver):
-    # Realizar login
-    driver.get("https://www.saucedemo.com/")
-    driver.find_element(By.ID, "user-name").send_keys("standard_user")
-    driver.find_element(By.ID, "password").send_keys("secret_sauce")
-    driver.find_element(By.ID, "login-button").click()
-
-    # Esperar a que cargue la página de inventario
-    WebDriverWait(driver, 10).until(
-        EC.visibility_of_element_located((By.CLASS_NAME, "inventory_list"))
-    )
-
+    LoginPage(driver).open().login("standard_user", "secret_sauce")
+    InventoryPage(driver).wait_until_loaded()
     return driver
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+
+    if report.when != "call" or not report.failed:
+        return
+
+    browser = item.funcargs.get("driver")
+    if browser is None:
+        return
+
+    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    test_name = item.nodeid.replace("::", "_").replace("/", "_").replace("\\", "_")
+    screenshot = SCREENSHOTS_DIR / f"{test_name}-{timestamp}.png"
+    browser.save_screenshot(str(screenshot))
+
+    extras = getattr(report, "extras", [])
+    image = base64.b64encode(screenshot.read_bytes()).decode("ascii")
+    extras.append(pytest_html.extras.image(image, mime_type="image/png"))
+    report.extras = extras
