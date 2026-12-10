@@ -6,6 +6,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 class InventoryPage:
     TITLE = (By.CSS_SELECTOR, '[data-test="title"]')
     PRODUCTS = (By.CLASS_NAME, "inventory_item")
+    EXPECTED_PRODUCT_COUNT = 6
     CART_BADGE = (By.CLASS_NAME, "shopping_cart_badge")
     CART_LINK = (By.CLASS_NAME, "shopping_cart_link")
 
@@ -15,7 +16,10 @@ class InventoryPage:
 
     def wait_until_loaded(self):
         title = self.wait.until(EC.visibility_of_element_located(self.TITLE))
-        self.wait.until(EC.presence_of_all_elements_located(self.PRODUCTS))
+        self.wait.until(
+            lambda driver: len(driver.find_elements(*self.PRODUCTS))
+            == self.EXPECTED_PRODUCT_COUNT
+        )
         return title
 
     def title(self):
@@ -53,7 +57,8 @@ class InventoryPage:
         self.wait.until(EC.url_contains("cart.html"))
 
     def _product_card(self, name):
-        products = self.wait.until(EC.presence_of_all_elements_located(self.PRODUCTS))
+        self.wait_until_loaded()
+        products = self.driver.find_elements(*self.PRODUCTS)
         for product in products:
             product_name = product.find_element(By.CLASS_NAME, "inventory_item_name").text
             if product_name == name:
